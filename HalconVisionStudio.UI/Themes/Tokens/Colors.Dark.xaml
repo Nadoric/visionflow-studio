@@ -45,7 +45,7 @@
     <!-- Overlay -->
     <SolidColorBrush x:Key="Theme.Vision.Overlay.Background" Color="#CC000000" />
 
-    <!-- AI Copilot & Modern Semantic Tokens -->
+    <!-- Modern Semantic Tokens -->
     <SolidColorBrush x:Key="Token.Primary" Color="#3B82F6" />
     <SolidColorBrush x:Key="Token.Surface.Background" Color="#16243A" />
     <SolidColorBrush x:Key="Token.Surface.Card" Color="#EC23364D" />

@@ -66,7 +66,7 @@ namespace Plugin.Handle.DeviceCommunication
             if (string.IsNullOrWhiteSpace(p?.DriverName))
             {
                 throw new HandleException(ExceptionType.E_PARAMETER_INVALID,
-                    "ModbusDriver 未配置驱动名称。请先在「工具 → 通讯驱动管理」创建 Modbus TCP 或 Modbus RTU 驱动。");
+                    "ModbusDriver 未配置驱动名称。请确认驱动配置文件中存在 Modbus TCP 或 Modbus RTU 驱动。");
             }
 
             var driver = CommunicationCenter.GetDriver(p.DriverName);

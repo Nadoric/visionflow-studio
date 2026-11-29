@@ -20,10 +20,6 @@ using HalconVisionStudio.Shared.Diagnostics;
 using HalconVisionStudio.Shared.Data;
 using HalconVisionStudio.Shared.Helper;
 using HalconVisionStudio.UI.Controls;
-using HalconVisionStudio.AI.Tools;
-using HalconVisionStudio.AI.Copilot;
-using HalconVisionStudio.AI.Mcp;
-using HalconVisionStudio.ViewModels;
 using HalconDotNet;
 using Microsoft.Win32;
 
@@ -59,7 +55,7 @@ namespace HalconVisionStudio
         private WorkflowOutputOption selectedDisplayOutput;
 
         // ==================== 执行控制 ====================
-        // 执行取消令牌：停止按钮 / AI stop_execution 工具通过它中止正在执行的流程。
+        // 执行取消令牌：停止按钮通过它中止正在执行的流程。
         private CancellationTokenSource executionCts;
         // 连续运行模式：循环执行整个流程直到用户停止。
         private bool isContinuousRunning;
@@ -191,14 +187,8 @@ namespace HalconVisionStudio
             // ==================== 通讯驱动联动 ====================
             // 启动时自动连接标记 AutoConnect 的驱动（TCP/串口/MQTT 等）。
             Shared.Communication.CommunicationCenter.AutoConnectAll();
-            // 接收触发：驱动收到数据 → 触发指定流程执行（PLC 给信号→检测→回写 工位节拍）。
+            // 接收触发：驱动收到数据后触发指定流程执行。
             Shared.Communication.CommunicationCenter.TrafficReported += OnCommTrafficForTrigger;
-
-            var studioContext = new VisionStudioContextAdapter(this);
-            var automationService = new VisionStudioAutomationService(studioContext);
-            Copilot = new VisionCopilotViewModel(automationService);
-            Copilot.RequestClose = () => IsCopilotOpen = false;
-            ToggleCopilotCommand = new DelegateCommand(() => IsCopilotOpen = !IsCopilotOpen);
 
             ExecutionEngine = new Services.WorkflowExecutionEngine(this);
             SchemeFile = new Services.SchemeFileService(this);
@@ -344,16 +334,6 @@ namespace HalconVisionStudio
             private set => SetProperty(ref schemeLoadingMessage, value);
         }
 
-        private bool isCopilotOpen;
-
-        public bool IsCopilotOpen
-        {
-            get => isCopilotOpen;
-            set => SetProperty(ref isCopilotOpen, value);
-        }
-
-        public VisionCopilotViewModel Copilot { get; }
-
         /// <summary>工作流执行引擎（执行核心/条件求值/输入装配已拆至 Services.WorkflowExecutionEngine）。</summary>
         internal Services.WorkflowExecutionEngine ExecutionEngine { get; }
 
@@ -460,8 +440,6 @@ namespace HalconVisionStudio
             RaisePropertyChanged(nameof(SchemeFilePath));
         }
 
-
-        public DelegateCommand ToggleCopilotCommand { get; }
 
         private void MarkSchemeModified()
         {
@@ -1542,14 +1520,13 @@ namespace HalconVisionStudio
         {
             if (obj == null) return;
 
-            await ExecuteSingleNodeForAutomationAsync(obj);
+            await ExecuteSingleNodeAsync(obj);
         }
 
         /// <summary>
-        /// 单节点执行（供 UI 双击节点与 AI 工具共用）。
-        /// 等待执行真正完成后返回，返回值为该节点是否执行成功。
+        /// 单节点执行并等待完成，返回该节点是否执行成功。
         /// </summary>
-        internal async Task<bool> ExecuteSingleNodeForAutomationAsync(IHandleRunModel node)
+        private async Task<bool> ExecuteSingleNodeAsync(IHandleRunModel node)
         {
             return await RunOnUiAsync(async () =>
             {
@@ -1610,11 +1587,11 @@ namespace HalconVisionStudio
 
         private async void OnStartProcess()
         {
-            await ExecuteWorkflowForAutomationAsync();
+            await ExecuteWorkflowAsync();
         }
 
-        /// <summary>由界面、自动化共用的执行入口。状态检查和执行排队都在 UI 线程完成。</summary>
-        internal Task<bool> ExecuteWorkflowForAutomationAsync()
+        /// <summary>检查运行状态并在 UI 线程启动当前流程。</summary>
+        private Task<bool> ExecuteWorkflowAsync()
         {
             return RunOnUiAsync(() => CanStartExecution()
                 ? ExecutionEngine.ExecuteWorkflowCoreAsync()
@@ -2190,50 +2167,10 @@ namespace HalconVisionStudio
             RefreshUndoRedoState();
         }
 
-        // ==================== AI 自动化辅助入口 ====================
+        // ==================== 节点与流程辅助操作 ====================
 
-        /// <summary>重命名节点（AI rename_node 工具入口）。新名称在当前流程内必须唯一。</summary>
-        internal bool RenameNodeInternal(string oldName, string newName)
-        {
-            var wf = ActiveWorkflow;
-            if (wf == null || string.IsNullOrWhiteSpace(oldName) || string.IsNullOrWhiteSpace(newName))
-                return false;
-
-            var node = wf.Nodes.FirstOrDefault(n =>
-                string.Equals(n.DisplayName, oldName, StringComparison.OrdinalIgnoreCase));
-            if (node == null) return false;
-
-            if (wf.Nodes.Any(n => !ReferenceEquals(n, node) &&
-                string.Equals(n.DisplayName, newName, StringComparison.OrdinalIgnoreCase)))
-                return false;
-
-            var previousName = node.DisplayName;
-            node.DisplayName = newName.Trim();
-            wf.RefreshConnections();
-            RefreshAllWorkflowDisplayOutputs();
-            RefreshSelectedInputBindings();
-            MarkSchemeModified();
-
-            PushUndo($"重命名节点 {previousName} -> {newName}",
-                () =>
-                {
-                    if (!Workflows.Contains(wf)) return;
-                    node.DisplayName = previousName;
-                    wf.RefreshConnections();
-                    RefreshAllWorkflowDisplayOutputs();
-                },
-                () =>
-                {
-                    if (!Workflows.Contains(wf)) return;
-                    node.DisplayName = newName.Trim();
-                    wf.RefreshConnections();
-                    RefreshAllWorkflowDisplayOutputs();
-                });
-            return true;
-        }
-
-        /// <summary>移动节点到指定坐标（AI move_node 工具入口）。</summary>
-        internal bool MoveNodeInternal(IHandleRunModel node, double x, double y)
+        /// <summary>移动节点到指定坐标。</summary>
+        private bool MoveNodeInternal(IHandleRunModel node, double x, double y)
         {
             var workflow = ActiveWorkflow;
             if (IsExecuting || IsSchemeLoading || node == null || workflow?.Nodes.Contains(node) != true ||
@@ -2256,8 +2193,8 @@ namespace HalconVisionStudio
             return true;
         }
 
-        /// <summary>按名称切换当前活动工作流（AI switch_workflow 工具入口）。</summary>
-        internal bool SwitchWorkflowByName(string workflowName)
+        /// <summary>按名称切换当前活动工作流。</summary>
+        private bool SwitchWorkflowByName(string workflowName)
         {
             if (IsExecuting || IsSchemeLoading)
             {
@@ -2272,194 +2209,6 @@ namespace HalconVisionStudio
             return true;
         }
 
-        /// <summary>读取指定节点的输入绑定列表（AI get_node_input_bindings 用）。</summary>
-        internal List<WorkflowInputBinding> GetNodeInputBindingsInfo(string nodeName)
-        {
-            var node = ActiveWorkflow?.Nodes.FirstOrDefault(n =>
-                string.Equals(n.DisplayName, nodeName, StringComparison.OrdinalIgnoreCase));
-            return node?.InputBindings?.ToList() ?? new List<WorkflowInputBinding>();
-        }
-
-        /// <summary>
-        /// 设置节点的一个输入绑定（AI set_node_input_binding 用）。
-        /// targetInputKey 支持数据槽键名（Region/Contour）或 parameter:参数名 / 直接参数名（参数引用）。
-        /// sourceNode 为空表示清除该绑定。
-        /// </summary>
-        internal bool SetNodeInputBindingInternal(string nodeName, string targetInputKey, string sourceNode, string sourceOutputKey)
-        {
-            if (IsExecuting || IsSchemeLoading)
-            {
-                return false;
-            }
-
-            var wf = ActiveWorkflow;
-            if (wf == null || string.IsNullOrWhiteSpace(nodeName) || string.IsNullOrWhiteSpace(targetInputKey))
-                return false;
-
-            var node = wf.Nodes.FirstOrDefault(n =>
-                string.Equals(n.DisplayName, nodeName, StringComparison.OrdinalIgnoreCase));
-            if (node == null) return false;
-
-            // 匹配目标绑定：键名相等 → parameter:前缀 → 参数名相等
-            var key = targetInputKey.Trim();
-            var binding = node.InputBindings.FirstOrDefault(b =>
-                string.Equals(b.TargetInputKey, key, StringComparison.OrdinalIgnoreCase));
-            binding ??= node.InputBindings.FirstOrDefault(b =>
-                string.Equals(b.TargetInputKey, WorkflowInputBinding.ParameterBindingPrefix + key, StringComparison.OrdinalIgnoreCase));
-            binding ??= node.InputBindings.FirstOrDefault(b =>
-                !b.IsParameterBinding == false &&
-                string.Equals(b.TargetParameterName, key, StringComparison.OrdinalIgnoreCase));
-            if (binding == null) return false;
-
-            // 清除绑定
-            if (string.IsNullOrWhiteSpace(sourceNode))
-            {
-                binding.Clear();
-                RefreshSelectedInputBindings();
-                MarkSchemeModified();
-                return true;
-            }
-
-            var source = wf.Nodes.FirstOrDefault(n =>
-                string.Equals(n.DisplayName, sourceNode, StringComparison.OrdinalIgnoreCase));
-            if (source == null) return false;
-
-            // 解析上游输出槽（键名或显示名宽松匹配；参数绑定允许绑数值/元组输出）
-            string resolvedKey = null;
-            if (!binding.IsParameterBinding)
-            {
-                resolvedKey = WorkflowBindingHelper.GetOutputSlots(source)
-                    .FirstOrDefault(slot =>
-                        (string.Equals(slot.Key, sourceOutputKey, StringComparison.OrdinalIgnoreCase) ||
-                         string.Equals(slot.DisplayName, sourceOutputKey, StringComparison.OrdinalIgnoreCase)) &&
-                        WorkflowBindingHelper.IsCompatible(binding.TargetInputType, slot.ValueType))?.Key;
-                resolvedKey ??= WorkflowBindingHelper.GetOutputSlots(source)
-                    .FirstOrDefault(slot => WorkflowBindingHelper.IsCompatible(binding.TargetInputType, slot.ValueType))?.Key;
-                if (resolvedKey == null) return false;
-            }
-            else
-            {
-                resolvedKey = string.IsNullOrWhiteSpace(sourceOutputKey)
-                    ? RunOutputKeys.ResultMessage
-                    : sourceOutputKey;
-            }
-
-            binding.SourceNode = source;
-            binding.SourceOutputKey = resolvedKey;
-            RefreshSelectedInputBindings();
-            MarkSchemeModified();
-            return true;
-        }
-
-        /// <summary>复制节点（含全部参数），返回新节点（AI duplicate_node 用）。</summary>
-        internal IHandleRunModel DuplicateNodeInternal(string nodeName, double offsetX = 40, double offsetY = 40)
-        {
-            var node = ActiveWorkflow?.Nodes.FirstOrDefault(n =>
-                string.Equals(n.DisplayName, nodeName, StringComparison.OrdinalIgnoreCase));
-            if (node?.RegisterModel == null) return null;
-
-            var clone = AddHandleToWorkflow(node.RegisterModel, node.X + offsetX, node.Y + offsetY);
-            if (clone?.Handle?.HandleParameter == null || node.Handle?.HandleParameter == null)
-                return clone;
-
-            // 克隆全部可写参数属性（与方案序列化同一套转换规则）。
-            var source = node.Handle.HandleParameter;
-            var target = clone.Handle.HandleParameter;
-            foreach (var prop in source.GetType().GetProperties().Where(p => p.CanRead))
-            {
-                try
-                {
-                    var value = prop.GetValue(source);
-                    if (value == null) continue;
-
-                    var targetProp = target.GetType().GetProperty(prop.Name);
-                    if (targetProp == null) continue;
-
-                    if (targetProp.CanWrite)
-                        targetProp.SetValue(target, Services.WorkflowExecutionEngine.ConvertParameterForLoad(value, targetProp.PropertyType));
-                    else
-                        PopulateReadOnlyCollection(target, targetProp, value);
-                }
-                catch
-                {
-                    // 单个参数克隆失败不影响整体。
-                }
-            }
-
-            RefreshSelectedNodeDisplayOutputs();
-            MarkSchemeModified();
-            return clone;
-        }
-
-        /// <summary>清空当前活动流程（AI clear_workflow 用；不可撤销，清空后撤销历史一并清除）。</summary>
-        internal bool ClearWorkflowInternal()
-        {
-            if (IsExecuting || IsSchemeLoading)
-            {
-                return false;
-            }
-
-            var wf = ActiveWorkflow;
-            if (wf == null || wf.Nodes.Count == 0) return false;
-
-            foreach (var node in wf.Nodes.ToList())
-            {
-                node.Handle.OnImageDisplay -= OnHandleDisplayEvent;
-                node.Dispose();
-            }
-            wf.Nodes.Clear();
-            wf.Connections.Clear();
-            wf.ResetDisplaySources();
-            ClearUndoHistory();
-            SelectedNode = null;
-            RefreshAllWorkflowDisplayOutputs();
-            MarkSchemeModified();
-            return true;
-        }
-
-        /// <summary>按名称删除流程 Tab（AI remove_workflow 用；至少保留一个流程）。</summary>
-        internal bool RemoveWorkflowByNameInternal(string workflowName)
-        {
-            if (IsExecuting || IsSchemeLoading)
-            {
-                return false;
-            }
-
-            var wf = Workflows.FirstOrDefault(w =>
-                string.Equals(w.WorkflowName, workflowName, StringComparison.OrdinalIgnoreCase));
-            if (wf == null || Workflows.Count <= 1) return false;
-
-            var wasActive = ReferenceEquals(ActiveWorkflow, wf);
-            DisposeWorkflow(wf);
-            Workflows.Remove(wf);
-
-            if (wasActive)
-            {
-                activeWorkflowIndex = -1;
-                ActiveWorkflowIndex = Math.Clamp(activeWorkflowIndex, 0, Workflows.Count - 1);
-            }
-
-            MarkSchemeModified();
-            return true;
-        }
-
-        /// <summary>重命名流程 Tab（AI rename_workflow 用）。</summary>
-        internal bool RenameWorkflowInternal(string oldName, string newName)
-        {
-            if (string.IsNullOrWhiteSpace(newName)) return false;
-
-            var wf = Workflows.FirstOrDefault(w =>
-                string.Equals(w.WorkflowName, oldName, StringComparison.OrdinalIgnoreCase));
-            if (wf == null) return false;
-
-            if (Workflows.Any(w => !ReferenceEquals(w, wf) &&
-                string.Equals(w.WorkflowName, newName, StringComparison.OrdinalIgnoreCase)))
-                return false;
-
-            wf.WorkflowName = newName.Trim();
-            MarkSchemeModified();
-            return true;
-        }
 
         /// <summary>
         /// 通讯接收触发：驱动后台线程收到数据且该驱动启用触发时，
@@ -2513,7 +2262,7 @@ namespace HalconVisionStudio
         /// 自动布局当前流程画布：
         /// 按连线拓扑做最长路径分层（上游在左、下游在右），
         /// 同层节点保持原有纵向顺序，各列围绕整体垂直中心对齐；
-        /// 未连通的节点各自作为源参与分层。画布标题栏按钮与 AI 工具共用此实现。
+        /// 未连通的节点各自作为源参与分层。
         /// </summary>
         // ==================== 参数对话框绑定编辑 ====================
 
@@ -2787,58 +2536,6 @@ namespace HalconVisionStudio
             MarkSchemeModified();
             WorkflowLayoutRevision++;
             RaisePropertyChanged(nameof(WorkflowLayoutRevision));
-        }
-
-        /// <summary>保存方案（AI save_scheme 工具入口）。path 为空时保存到当前路径，无当前路径时存入默认目录。</summary>
-        internal async Task<string> SaveSchemeForAutomationAsync(string path)
-        {
-            var targetPath = path;
-            if (string.IsNullOrWhiteSpace(targetPath))
-            {
-                targetPath = string.IsNullOrWhiteSpace(schemeFilePath)
-                    ? Shared.Data.SchemePersistenceService.GetDefaultFilePath(SchemeName.TrimStart('*').Trim())
-                    : schemeFilePath;
-            }
-
-            var data = BuildSchemeData();
-            await Shared.Data.SchemePersistenceService.SaveAsync(targetPath, data);
-
-            if (string.IsNullOrWhiteSpace(schemeFilePath))
-            {
-                schemeFilePath = targetPath;
-                RaisePropertyChanged(nameof(SchemeFilePath));
-            }
-            ClearSchemeModified();
-            return targetPath;
-        }
-
-        /// <summary>打开方案文件（AI open_scheme 工具入口）。返回加载报告（缺失算子/失败参数），无问题时为空。</summary>
-        internal async Task<string> OpenSchemeForAutomationAsync(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
-            {
-                throw new FileNotFoundException($"方案文件未找到：{path}");
-            }
-
-            var data = await Shared.Data.SchemePersistenceService.LoadAsync(path);
-
-            return await RunOnUiAsync(async () =>
-            {
-                if (IsExecuting || IsSchemeLoading)
-                {
-                    throw new InvalidOperationException("正在执行流程或加载方案，请稍后打开。");
-                }
-
-                IsSchemeLoading = true;
-                try
-                {
-                    return await LoadSchemeFromDataAsync(data, path);
-                }
-                finally
-                {
-                    IsSchemeLoading = false;
-                }
-            });
         }
 
         private void OnHandleEdit(IHandleRunModel obj)
@@ -3714,7 +3411,7 @@ namespace HalconVisionStudio
                 ?? (string.IsNullOrWhiteSpace(sourceOutputKey) ? RunOutputKeys.Output : sourceOutputKey);
         }
 
-        /// <summary>将 AI/调用方提供的引脚名解析为上游真实存在的输出槽键名（大小写/显示名宽松匹配）。</summary>
+        /// <summary>将调用方提供的引脚名解析为上游真实存在的输出槽键名（大小写/显示名宽松匹配）。</summary>
         private static string ResolveSourceOutputKey(IHandleRunModel source, string pin)
         {
             if (string.IsNullOrWhiteSpace(pin)) return null;

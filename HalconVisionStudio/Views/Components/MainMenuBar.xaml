@@ -37,39 +37,18 @@
                 </StackPanel>
             </Border>
 
-            <!-- 助手和运维工具固定在右侧。 -->
+            <!-- 运维工具固定在右侧。 -->
             <StackPanel
                 DockPanel.Dock="Right"
                 Margin="12,0,0,0"
                 VerticalAlignment="Center"
                 Orientation="Horizontal">
 
-                <Button Command="{Binding ToggleCopilotCommand}"
-                        Style="{StaticResource GlassButtonStyle}"
-                        Margin="0,0,10,0" Padding="12,6"
-                        ToolTip="打开或收起 AI 助手 (Ctrl+Space)">
-                    <StackPanel Orientation="Horizontal">
-                        <Path Width="14" Height="14" Data="{StaticResource Icon.Spark}"
-                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                              Style="{StaticResource ToolbarIconPathStyle}" />
-                        <TextBlock Text="AI 助手" Margin="7,0,0,0" />
-                    </StackPanel>
-                </Button>
-
                 <!-- 快捷启动：执行日志 -->
                 <Button Click="OnOpenExecutionLog"
                         Style="{StaticResource MenuQuickIconButtonStyle}"
                         ToolTip="执行日志" AutomationProperties.Name="执行日志">
                     <Path Width="13" Height="13" Data="{StaticResource Icon.Terminal}"
-                          Stroke="{DynamicResource Theme.Vision.Text.Secondary}"
-                          Style="{StaticResource ToolbarIconPathStyle}"/>
-                </Button>
-
-                <!-- 快捷启动：通讯驱动管理 -->
-                <Button Click="OnOpenCommunicationManager"
-                        Style="{StaticResource MenuQuickIconButtonStyle}"
-                        ToolTip="通讯管理 (PLC / 串口 / TCP)" AutomationProperties.Name="通讯管理">
-                    <Path Width="13" Height="13" Data="{StaticResource Icon.Plug}"
                           Stroke="{DynamicResource Theme.Vision.Text.Secondary}"
                           Style="{StaticResource ToolbarIconPathStyle}"/>
                 </Button>
@@ -277,11 +256,6 @@
                         
                         <Separator />
                         
-                        <MenuItem Header="通讯驱动管理 (TCP/UDP/串口/PLC)" Click="OnOpenCommunicationManager">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource Icon.Plug}" Style="{StaticResource MenuIconPathStyle}" />
-                            </MenuItem.Icon>
-                        </MenuItem>
                         <MenuItem Header="执行运行日志窗口" Click="OnOpenExecutionLog">
                             <MenuItem.Icon>
                                 <Path Data="{StaticResource Icon.Terminal}" Style="{StaticResource MenuIconPathStyle}" />
@@ -294,47 +268,7 @@
                         </MenuItem>
                     </MenuItem>
 
-                    <!-- 6. AI 助手菜单 -->
-                    <MenuItem Header="AI 助手" Style="{StaticResource TopLevelMenuItemStyle}">
-                        <MenuItem Command="{Binding ToggleCopilotCommand}" Header="打开/收起 AI 助手 (抽屉)" InputGestureText="Ctrl+Space">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource Icon.Spark}" Style="{StaticResource MenuIconPathStyle}" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        
-                        <Separator />
-                        
-                        <MenuItem Command="{Binding Copilot.QuickDiagnoseCommand}" Header="一键智能故障诊断">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource Icon.Spark}" Style="{StaticResource MenuIconPathStyle}" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem Command="{Binding Copilot.QuickCreateSchemeCommand}" Header="自动构建视觉流程">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource Icon.Workflow}" Style="{StaticResource MenuIconPathStyle}" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem Command="{Binding Copilot.QuickExecuteCommand}" Header="触发流程执行与验证">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource Icon.Run}" Style="{StaticResource MenuIconPathStyle}" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem Command="{Binding Copilot.QuickCaptureImageCommand}" Header="视口抓图与多模态分析">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource Icon.Image}" Style="{StaticResource MenuIconPathStyle}" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        
-                        <Separator />
-                        
-                        <MenuItem Command="{Binding Copilot.ToggleSettingsCommand}" Header="AI 与 MCP Server 设置...">
-                            <MenuItem.Icon>
-                                <Path Data="{StaticResource Icon.Sliders}" Style="{StaticResource MenuIconPathStyle}" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                    </MenuItem>
-
-                    <!-- 7. 帮助菜单 -->
+                    <!-- 6. 帮助菜单 -->
                     <MenuItem Header="帮助" Style="{StaticResource TopLevelMenuItemStyle}">
                         <MenuItem Header="常用快捷键指南..." Click="OnOpenShortcutsHelp">
                             <MenuItem.Icon>

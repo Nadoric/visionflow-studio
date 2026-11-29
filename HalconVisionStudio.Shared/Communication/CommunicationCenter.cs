@@ -3,14 +3,16 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace HalconVisionStudio.Shared.Communication
 {
     /// <summary>
-    /// 通讯驱动中心：集中管理全部通讯驱动配置与运行实例。
+    /// 通讯驱动中心：集中管理通讯驱动配置与运行实例。
     /// <para>
-    /// - 配置持久化到 %APPDATA%\HalconVisionStudio\communication_drivers.json，改动即保存；
+    /// - 配置从 %APPDATA%\HalconVisionStudio\communication_drivers.json 加载；
     /// - 驱动实例按配置名缓存（长连接复用），配置修订（Revision 变化）时自动重建；
     /// - 通讯算子（CommSend/CommReceive 等）通过 <see cref="GetDriver"/> 按名引用，
     ///   与具体协议解耦——同一流程换 TCP 为串口只改驱动配置，不改流程。
@@ -33,8 +35,13 @@ namespace HalconVisionStudio.Shared.Communication
             WriteIndented = true,
             Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         };
+        private static readonly HashSet<string> SupportedDriverTypes = typeof(CommDriverConfig)
+            .GetCustomAttributes<JsonDerivedTypeAttribute>()
+            .Select(attribute => attribute.TypeDiscriminator)
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
 
-        /// <summary>全部驱动配置（首次访问时从磁盘加载；供管理界面绑定）。</summary>
+        /// <summary>全部驱动配置（首次访问时从磁盘加载，供通讯算子使用）。</summary>
         public static ObservableCollection<CommDriverConfig> Configs
         {
             get
@@ -48,13 +55,12 @@ namespace HalconVisionStudio.Shared.Communication
         }
 
         /// <summary>
-        /// 流量/报文事件（驱动名、方向、字节数、可选原始数据）：
-        /// 报文监视器、接收触发流程都订阅此事件。
-        /// 注意：由驱动后台线程触发，UI/触发方需自行调度到目标线程。
+        /// 流量/报文事件（驱动名、方向、字节数、可选原始数据）。
+        /// 接收触发流程及其他订阅方应自行调度到目标线程。
         /// </summary>
         public static event Action<string, bool, int, byte[]> TrafficReported;
 
-        /// <summary>驱动调用：上报收/发流量与错误（供监视器/统计/审计消费）。</summary>
+        /// <summary>驱动调用：上报收/发流量与错误信息。</summary>
         public static void ReportTraffic(string driverName, int bytes, bool isRx, bool isError = false)
         {
             try
@@ -67,7 +73,7 @@ namespace HalconVisionStudio.Shared.Communication
                 : null);
         }
 
-        /// <summary>报文日志：驱动收发时由监视器拉取（避免事件载荷过大）。</summary>
+        /// <summary>驱动收发报文时上报方向及数据。</summary>
         public static void ReportMessage(string driverName, bool isRx, byte[] data)
         {
             try
@@ -91,34 +97,6 @@ namespace HalconVisionStudio.Shared.Communication
                     WriteAudit($"{DateTime.Now:HH:mm:ss.fff} [自动连接失败] {config.Name}: {ex.Message}");
                 }
             }
-        }
-
-        /// <summary>导出全部驱动配置到指定 JSON 文件（产线工位间迁移）。</summary>
-        public static void ExportConfigs(string filePath)
-        {
-            lock (gate)
-            {
-                File.WriteAllText(filePath, JsonSerializer.Serialize(Configs.ToList(), JsonOptions));
-            }
-        }
-
-        /// <summary>从 JSON 文件导入驱动配置（同名跳过，返回导入数量）。</summary>
-        public static int ImportConfigs(string filePath)
-        {
-            var list = JsonSerializer.Deserialize<List<CommDriverConfig>>(File.ReadAllText(filePath), JsonOptions) ?? new List<CommDriverConfig>();
-            var imported = 0;
-            lock (gate)
-            {
-                foreach (var config in list)
-                {
-                    if (FindConfig(config.Name) != null) continue;
-                    config.Revision++;
-                    Configs.Add(config);
-                    imported++;
-                }
-                if (imported > 0) Save();
-            }
-            return imported;
         }
 
         private static readonly object auditLock = new();
@@ -171,19 +149,6 @@ namespace HalconVisionStudio.Shared.Communication
             }
         }
 
-        /// <summary>获取已存在的驱动实例（状态轮询用；不创建新连接）。</summary>
-        public static ICommunicationDriver GetExistingDriver(string name)
-        {
-            lock (gate)
-            {
-                var config = FindConfig(name);
-                if (config == null) return null;
-                return driverCache.TryGetValue(config.Id, out var cached) && cached.Revision == config.Revision
-                    ? cached.Driver
-                    : null;
-            }
-        }
-
         /// <summary>创建指定配置类型的驱动实例。</summary>
         public static ICommunicationDriver CreateDriver(CommDriverConfig config) => config switch
         {
@@ -196,28 +161,8 @@ namespace HalconVisionStudio.Shared.Communication
             ModbusRtuDriverConfig mrtu => new ModbusRtuDriver(mrtu),
             MqttDriverConfig mqtt => new MqttDriver(mqtt),
             WebSocketDriverConfig ws => new WebSocketDriver(ws),
-            S7DriverConfig s7 => new S7Driver(s7),
-            McDriverConfig mc => new McDriver(mc),
-            FinsDriverConfig fins => new FinsDriver(fins),
             _ => throw new NotSupportedException($"未知驱动类型: {config?.GetType().Name}")
         };
-
-        /// <summary>配置改动后保存（管理界面在增删改后调用；Revision 由调用方递增）。</summary>
-        public static void Save()
-        {
-            lock (gate)
-            {
-                try
-                {
-                    Directory.CreateDirectory(SettingsDir);
-                    File.WriteAllText(SettingsFile, JsonSerializer.Serialize(Configs.ToList(), JsonOptions));
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[CommCenter] 保存驱动配置失败: {ex.Message}");
-                }
-            }
-        }
 
         /// <summary>断开并释放全部驱动实例（应用退出时调用）。</summary>
         public static void ShutdownAll()
@@ -238,7 +183,20 @@ namespace HalconVisionStudio.Shared.Communication
             {
                 if (File.Exists(SettingsFile))
                 {
-                    var list = JsonSerializer.Deserialize<List<CommDriverConfig>>(File.ReadAllText(SettingsFile), JsonOptions);
+                    using var document = JsonDocument.Parse(File.ReadAllText(SettingsFile));
+                    var entries = document.RootElement.EnumerateArray()
+                        .Where(entry => !entry.TryGetProperty("$type", out var type) ||
+                            type.ValueKind != JsonValueKind.String ||
+                            SupportedDriverTypes.Contains(type.GetString()))
+                        .ToArray();
+                    if (entries.Length != document.RootElement.GetArrayLength())
+                    {
+                        System.Diagnostics.Debug.WriteLine(
+                            $"[CommCenter] Ignored {document.RootElement.GetArrayLength() - entries.Length} unsupported driver configuration(s).");
+                    }
+
+                    var filteredJson = "[" + string.Join(",", entries.Select(entry => entry.GetRawText())) + "]";
+                    var list = JsonSerializer.Deserialize<List<CommDriverConfig>>(filteredJson, JsonOptions);
                     return new ObservableCollection<CommDriverConfig>(list ?? new List<CommDriverConfig>());
                 }
             }

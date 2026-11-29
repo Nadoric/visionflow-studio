@@ -78,8 +78,6 @@
         "OpeningRectangle": {"calls": ["OpeningRectangle1"]},
         "Orientation": {"calls": ["RegionFeatures"], "note": "调用 region_features 读取 orientation 特征。 HALCON 返回弧度，节点将结果转换为度。"},
         "OrientationXld": {"calls": ["OrientationXld"]},
-        "PlcRead": {"calls": []},
-        "PlcWrite": {"calls": []},
         "ReadImage": {"calls": ["ReadImage", "GetImageSize"], "note": "HALCON 每次读取节点选中的文件。列表、索引和读取模式由 VisionFlow 管理。"},
         "ReadShapeModel": {"calls": ["ReadShapeModel", "GetShapeModelContours"]},
         "Rectangularity": {"calls": ["RegionFeatures"], "note": "调用 region_features 读取 rectangularity 特征。"},

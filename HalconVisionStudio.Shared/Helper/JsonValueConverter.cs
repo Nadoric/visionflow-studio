@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace HalconVisionStudio.Shared.Helper
 {
     /// <summary>
-    /// JSON 元素到目标类型的通用转换（AI 工具参数设置与方案参数恢复共用）。
+    /// JSON 元素到目标类型的通用转换（方案参数恢复使用）。
     /// 支持：基元（含字符串数字/布尔的宽容解析）、枚举（字符串名）、
     /// 数组 → List&lt;T&gt; / T[] / ObservableCollection&lt;T&gt;（如 ReadImage 的 ImageFiles）、
     /// 对象 → Dictionary&lt;string, TValue&gt;。

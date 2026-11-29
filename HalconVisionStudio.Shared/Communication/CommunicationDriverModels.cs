@@ -15,10 +15,7 @@ namespace HalconVisionStudio.Shared.Communication
         ModbusTcp,
         ModbusRtu,
         Mqtt,
-        WebSocket,
-        S7,
-        MelsecMc,
-        Fins
+        WebSocket
     }
 
     /// <summary>
@@ -36,10 +33,6 @@ namespace HalconVisionStudio.Shared.Communication
     [JsonDerivedType(typeof(ModbusRtuDriverConfig), "modbusRtu")]
     [JsonDerivedType(typeof(MqttDriverConfig), "mqtt")]
     [JsonDerivedType(typeof(WebSocketDriverConfig), "ws")]
-    [JsonDerivedType(typeof(S7DriverConfig), "s7")]
-    [JsonDerivedType(typeof(McDriverConfig), "melsecMc")]
-    [JsonDerivedType(typeof(FinsDriverConfig), "fins")]
-    [JsonDerivedType(typeof(LoopbackDriverConfig), "loopback")]
     public abstract class CommDriverConfig
     {
         /// <summary>唯一标识（新建时生成，持久化保留）。</summary>
@@ -57,7 +50,7 @@ namespace HalconVisionStudio.Shared.Communication
         /// <summary>应用启动时自动建立连接。</summary>
         public bool AutoConnect { get; set; } = false;
 
-        /// <summary>收到数据时触发指定流程执行（事件驱动工位节拍：PLC 给信号→读取图像并检测）。</summary>
+        /// <summary>收到数据时触发指定流程执行。</summary>
         public bool TriggerEnabled { get; set; } = false;
 
         /// <summary>接收触发执行的流程名（空=当前活动流程）。</summary>
@@ -70,7 +63,7 @@ namespace HalconVisionStudio.Shared.Communication
         public abstract string Summary { get; }
     }
 
-    /// <summary>TCP 客户端配置：主动连接远端设备（PLC/传感器/上位机）。</summary>
+    /// <summary>TCP 客户端配置：主动连接远端设备。</summary>
     public class TcpClientDriverConfig : CommDriverConfig
     {
         public string Host { get; set; } = "127.0.0.1";

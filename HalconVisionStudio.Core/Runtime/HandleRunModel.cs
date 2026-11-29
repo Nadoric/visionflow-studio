@@ -55,7 +55,7 @@ namespace HalconVisionStudio.Core
         /// <summary>算子注册信息（类型、名称、键名、分类、图标等元数据）。</summary>
         public IHandleRegisterModel RegisterModel { get; }
 
-        /// <summary>节点在画布上的显示名称（由 SequenceNameGenerator 生成，用户与 AI 助手可重命名）。</summary>
+        /// <summary>节点在画布上的显示名称（由 SequenceNameGenerator 生成）。</summary>
         public string DisplayName { get => field; set => SetProperty(ref field, value); }
 
         /// <summary>算子参数类的类型名称，显示在"模块结果"表格的参数列中。</summary>

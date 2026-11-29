@@ -10,7 +10,6 @@ using System.Windows.Threading;
 using HalconDotNet;
 using HalconVisionStudio.Shared;
 using HalconVisionStudio.Shared.Diagnostics;
-using HalconVisionStudio.ViewModels;
 
 namespace HalconVisionStudio.Services
 {

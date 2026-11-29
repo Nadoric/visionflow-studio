@@ -73,7 +73,7 @@ namespace Plugin.Handle.Logic
         private EdgeMode mode = EdgeMode.Rising;
 
         [DisplayName("触发沿")]
-        [Description("上升沿：信号从假变真的那一轮触发一次；下降沿反之。用于 PLC 复位/新工件到位等只做一次的动作")]
+        [Description("上升沿：信号从假变真的那一轮触发一次；下降沿反之。用于复位/新工件到位等只做一次的动作")]
         public EdgeMode Mode { get => mode; set => SetProperty(ref mode, value); }
 
         public IHandleParameter Clone() => (EdgeTriggerParameter)MemberwiseClone();
@@ -85,7 +85,7 @@ namespace Plugin.Handle.Logic
     /// 边沿触发：只在输入信号发生指定跳变的那一轮输出真，其余轮次输出假。
     /// 首轮执行只记录当前值不触发。配合节点执行条件实现"信号变为 ON 时才执行一次"。
     /// </summary>
-    [Handle("边沿触发", "EdgeTrigger", "只在输入信号发生指定跳变（上升/下降沿）的那一轮输出真，其余轮次为假。用于 PLC 复位信号只回写一次、新工件沿触发首件检测等。", Common.HandleType_Logic)]
+    [Handle("边沿触发", "EdgeTrigger", "只在输入信号发生指定跳变（上升/下降沿）的那一轮输出真，其余轮次为假。用于复位信号只回写一次、新工件沿触发首件检测等。", Common.HandleType_Logic)]
     public class EdgeTriggerHandle : ParameterHandleBase<EdgeTriggerParameter>, IHandleDataSlots
     {
         private const string SignalInputKey = "logic.edge.signal";

@@ -33,7 +33,7 @@ namespace Plugin.Handle.DeviceCommunication
         private CommunicationTextEncoding encoding = CommunicationTextEncoding.UTF8;
 
         [DisplayName("通讯驱动")]
-        [Description("从通讯驱动中心选择已配置的长连接驱动（TCP/UDP/串口/MQTT 等），连接参数在「工具→通讯驱动管理」中维护")]
+        [Description("从应用驱动配置中选择已配置的长连接驱动（TCP/UDP/串口/MQTT 等）")]
         [DriverOptions(CommDriverType.TcpClient, CommDriverType.TcpServer, CommDriverType.Udp, CommDriverType.Serial, CommDriverType.Loopback, CommDriverType.Mqtt, CommDriverType.WebSocket)]
         public string DriverName { get => driverName; set => SetProperty(ref driverName, value); }
 
@@ -93,7 +93,7 @@ namespace Plugin.Handle.DeviceCommunication
         private CommunicationTextEncoding encoding = CommunicationTextEncoding.UTF8;
 
         [DisplayName("通讯驱动")]
-        [Description("从通讯驱动中心选择串口驱动（串口号/波特率等在驱动管理中维护）")]
+        [Description("从应用驱动配置中选择串口驱动")]
         [DriverOptions(CommDriverType.Serial, CommDriverType.Loopback)]
         public string DriverName { get => driverName; set => SetProperty(ref driverName, value); }
 

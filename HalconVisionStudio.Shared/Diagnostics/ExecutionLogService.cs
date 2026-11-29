@@ -16,10 +16,6 @@ namespace HalconVisionStudio.Shared.Diagnostics
         Workflow,
         /// <summary>算子节点执行。</summary>
         Node,
-        /// <summary>AI 工具调用（内置 Copilot 与 MCP Server 共用）。</summary>
-        AiTool,
-        /// <summary>AI 大模型请求（对话/失败重试）。</summary>
-        AiChat,
         /// <summary>通讯驱动（预留，通讯审计并入）。</summary>
         Comm,
         /// <summary>应用级事件（启动/退出/全局异常）。</summary>
@@ -53,8 +49,6 @@ namespace HalconVisionStudio.Shared.Diagnostics
         {
             ExecLogCategory.Workflow => "流程",
             ExecLogCategory.Node => "算子",
-            ExecLogCategory.AiTool => "AI工具",
-            ExecLogCategory.AiChat => "AI会话",
             ExecLogCategory.Comm => "通讯",
             _ => "应用"
         };
@@ -72,7 +66,7 @@ namespace HalconVisionStudio.Shared.Diagnostics
     }
 
     /// <summary>
-    /// 统一执行日志服务：流程运行 / 算子执行 / AI 工具调用 / 大模型请求。
+    /// 统一执行日志服务：流程运行与算子执行。
     /// <para>
     /// - 内存环形缓冲（最近 2000 条）供日志查看器实时显示；
     /// - 异步批量落盘到 %APPDATA%\HalconVisionStudio\logs\exec_日期.log（500ms 刷新）；
@@ -146,18 +140,6 @@ namespace HalconVisionStudio.Shared.Diagnostics
         public static void Node(string message, string scope, ExecLogLevel level = ExecLogLevel.Info,
             string detail = null, double? durationMs = null, bool toFile = true)
             => Log(ExecLogCategory.Node, level, scope, message, detail, durationMs, toFile);
-
-        /// <summary>AI 工具调用日志（参数摘要自动截断）。</summary>
-        public static void AiTool(string tool, string argsJson, double durationMs, bool success,
-            string message, string detail = null)
-            => Log(ExecLogCategory.AiTool, success ? ExecLogLevel.Info : ExecLogLevel.Error, tool,
-                success ? message : $"执行失败：{message}",
-                detail ?? (string.IsNullOrWhiteSpace(argsJson) ? null : "参数: " + Truncate(argsJson, 600)),
-                durationMs);
-
-        /// <summary>AI 大模型请求日志。</summary>
-        public static void AiChat(string message, ExecLogLevel level = ExecLogLevel.Info, string detail = null)
-            => Log(ExecLogCategory.AiChat, level, null, message, detail);
 
         /// <summary>应用级日志。</summary>
         public static void App(string message, ExecLogLevel level = ExecLogLevel.Info, string detail = null)

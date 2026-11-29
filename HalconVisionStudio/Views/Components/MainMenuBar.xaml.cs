@@ -1,5 +1,4 @@
 ﻿using System.Windows.Controls;
-using HalconVisionStudio.Views.Communication;
 using HalconVisionStudio.Views.Logic;
 using HalconVisionStudio.Views.Logs;
 
@@ -7,7 +6,6 @@ namespace HalconVisionStudio.Views.Components;
 
 public partial class MainMenuBar : UserControl
 {
-    private CommunicationManagerWindow communicationManagerWindow;
     private SystemSettingsWindow systemSettingsWindow;
     private VariableManagerWindow variableManagerWindow;
     private ExecutionLogWindow executionLogWindow;
@@ -69,22 +67,6 @@ public partial class MainMenuBar : UserControl
         }
     }
 
-    /// <summary>打开通讯驱动管理窗口（已打开时置前）。</summary>
-    private void OnOpenCommunicationManager(object sender, System.Windows.RoutedEventArgs e)
-    {
-        if (communicationManagerWindow == null || !communicationManagerWindow.IsLoaded)
-        {
-            communicationManagerWindow = new CommunicationManagerWindow
-            {
-                Owner = System.Windows.Window.GetWindow(this)
-            };
-            communicationManagerWindow.Show();
-        }
-        else
-        {
-            communicationManagerWindow.Activate();
-        }
-    }
     /// <summary>打开快捷键帮助说明。</summary>
     private void OnOpenShortcutsHelp(object sender, System.Windows.RoutedEventArgs e)
     {
@@ -109,9 +91,7 @@ public partial class MainMenuBar : UserControl
                   "   F5 : 运行当前流程\n" +
                   "   F6 : 单步执行选中节点\n" +
                   "   F7 : 连续循环运行\n" +
-                  "   Shift + F5 : 停止流程\n\n" +
-                  "• AI 智能助手：\n" +
-                  "   Ctrl + Space : 展开 / 收起 AI 抽屉";
+                  "   Shift + F5 : 停止流程";
         System.Windows.MessageBox.Show(msg, "快捷键指南 - Vision Studio", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
     }
 
@@ -126,7 +106,7 @@ public partial class MainMenuBar : UserControl
             支持单张与批量图像处理，可逐步执行，查看中间图像、检测结果和执行日志。
 
             在算子库右键选择「预览算子」，可查看 HALCON 调用签名和中文参数说明。
-            可按需配置 AI 助手、MCP 接入及 PLC、Modbus 等设备通讯。
+            支持 TCP、UDP、串口、MQTT、Modbus 等通讯协议。
 
             项目基于 AAAandSphinx 的开源代码，采用 MIT 许可证。
             应用附带 HALCON 运行库，执行视觉流程需要有效的 HALCON 许可。

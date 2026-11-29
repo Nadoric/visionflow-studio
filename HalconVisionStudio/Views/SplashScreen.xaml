@@ -158,22 +158,7 @@
                                         <DropShadowEffect BlurRadius="12" Color="#38BDF8" Opacity="0.3" />
                                     </TextBlock.Effect>
                                 </TextBlock>
-                                <!-- 版本徽章 -->
-                                <Border
-                                    Margin="10,0,0,0"
-                                    Padding="6,1"
-                                    VerticalAlignment="Center"
-                                    Background="#1E293B"
-                                    BorderBrush="#0284C7"
-                                    BorderThickness="1"
-                                    CornerRadius="4">
-                                    <TextBlock
-                                        FontSize="10"
-                                        FontWeight="Bold"
-                                        Foreground="#38BDF8"
-                                        Text="v2.5 PRO" />
-                                </Border>
-                            </StackPanel>
+                                </StackPanel>
                             <TextBlock
                                 Margin="0,2,0,0"
                                 FontSize="10"

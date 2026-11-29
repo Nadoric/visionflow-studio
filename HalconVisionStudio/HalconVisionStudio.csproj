@@ -18,7 +18,6 @@
   </ItemGroup>
 
   <ItemGroup> 
-    <ProjectReference Include="..\HalconVisionStudio.AI\HalconVisionStudio.AI.csproj" />
     <ProjectReference Include="..\HalconVisionStudio.Core\HalconVisionStudio.Core.csproj" />
     <ProjectReference Include="..\HalconVisionStudio.Shared\HalconVisionStudio.Shared.csproj" />
     <ProjectReference Include="..\HalconVisionStudio.UI\HalconVisionStudio.UI.csproj" /> 
@@ -41,11 +40,6 @@
     <Reference Include="halcondotnet">
       <HintPath>..\libs\halcondotnet.dll</HintPath>
     </Reference>
-  </ItemGroup>
-
-  <!-- MCP stdio 桥接脚本随程序发布，供 Claude Code / Cursor 等外部 MCP 客户端挂载。 -->
-  <ItemGroup>
-    <None Include="..\halcon-mcp-bridge.py" Link="halcon-mcp-bridge.py" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

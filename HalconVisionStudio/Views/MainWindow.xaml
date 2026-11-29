@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:HalconVisionStudio.UI.Controls;assembly=HalconVisionStudio.UI"
     xmlns:components="clr-namespace:HalconVisionStudio.Views.Components"
-    xmlns:views="clr-namespace:HalconVisionStudio.Views"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:HalconVisionStudio"
     xmlns:mahs="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro"
@@ -659,22 +658,6 @@
             </DockPanel>
         </Border>
 
-        <!-- AI 助手抽屉 (Copilot & MCP) -->
-        <Border
-            Grid.RowSpan="3"
-            Width="420"
-            HorizontalAlignment="Right"
-            Panel.ZIndex="35"
-            Background="{DynamicResource Glass.Popup}"
-            BorderBrush="{DynamicResource Glass.Edge}"
-            BorderThickness="1"
-            CornerRadius="16"
-            Margin="0,0,0,0"
-            Visibility="{Binding IsCopilotOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <views:VisionCopilotPanel DataContext="{Binding Copilot}" />
-        </Border>
-
-        
         <Border
             Grid.RowSpan="3"
             Background="{DynamicResource Theme.Vision.Overlay.Background}"

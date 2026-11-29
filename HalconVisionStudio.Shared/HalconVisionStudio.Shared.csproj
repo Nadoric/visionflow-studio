@@ -14,7 +14,6 @@
     <PackageReference Include="AAAandSphinx.MahApps.Metro" Version="3.0.0.2" />
     <PackageReference Include="System.IO.Ports" Version="10.0.0" />
     <PackageReference Include="MQTTnet" Version="4.3.7.1207" />
-    <PackageReference Include="S7netplus" Version="0.20.0" />
   </ItemGroup>
 
   <ItemGroup>

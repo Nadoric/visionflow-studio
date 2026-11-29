@@ -26,7 +26,7 @@ SOFTWARE.
 
 1. 本项目调用 Halcon（MVTec Software GmbH）机器视觉库，Halcon 运行时与
    授权需使用者自行向 MVTec 或其代理商获取，本项目不包含也不分发 Halcon。
-2. 本项目引用的第三方开源库（Prism、MahApps.Metro、MQTTnet、S7netplus 等）
+2. 本项目引用的第三方开源库（Prism、MahApps.Metro、MQTTnet 等）
    遵循各自的原有开源协议。
 3. 欢迎学习、研究与基于本项目的二次开发；商用请自行评估 Halcon 授权与
    第三方依赖的合规性。

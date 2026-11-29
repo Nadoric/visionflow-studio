@@ -8,7 +8,6 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using HalconVisionStudio.Shared;
 using HalconVisionStudio.Shared.Data;
-using HalconVisionStudio.ViewModels;
 
 namespace HalconVisionStudio.Services
 {

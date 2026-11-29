@@ -9,9 +9,8 @@ using HalconVisionStudio.Shared.Communication;
 namespace Plugin.Handle.DeviceCommunication
 {
     /// <summary>
-    /// 遗留通讯算子基类（TCP发送/TCP接收/串口发送/Modbus读写）：
-    /// 已全部迁移至通讯驱动中心 —— 参数只选择驱动名称，
-    /// 连接参数（IP/端口/串口/从站地址）统一在「工具→通讯驱动管理」维护，长连接复用。
+    /// 通讯算子基类（TCP发送/TCP接收/串口发送/Modbus读写）：
+    /// 参数只选择驱动名称，连接参数由应用驱动配置提供，长连接复用。
     /// </summary>
     public abstract class CommunicationHandleBase<TParameter> : ParameterHandleBase<TParameter>, IHandleDataSlots
         where TParameter : IHandleParameter, new()
@@ -147,14 +146,14 @@ namespace Plugin.Handle.DeviceCommunication
         {
             if (string.IsNullOrWhiteSpace(driverName))
             {
-                SetResult(false, "未选择通讯驱动：请到「工具→通讯驱动管理」配置后在参数下拉中选择。", 0);
+                SetResult(false, "未选择通讯驱动：请确认驱动配置文件中存在可用的对应驱动。", 0);
                 return null;
             }
 
             var driver = CommunicationCenter.GetDriver(driverName);
             if (driver == null)
             {
-                SetResult(false, $"未找到通讯驱动 [{driverName}]，请到「工具→通讯驱动管理」检查。", 0);
+                SetResult(false, $"未找到通讯驱动 [{driverName}]，请确认驱动配置文件中的名称。", 0);
                 return null;
             }
 

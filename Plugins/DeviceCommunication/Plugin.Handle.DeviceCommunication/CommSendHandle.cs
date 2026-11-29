@@ -7,14 +7,13 @@ using HalconVisionStudio.Shared.Communication;
 namespace Plugin.Handle.DeviceCommunication
 {
     /// <summary>
-    /// 通讯发送算子：引用通讯驱动中心配置的任意驱动（TCP客户端/TCP服务端/UDP/串口）发送数据。
-    /// 与驱动中心配合使用——先在「工具 → 通讯驱动管理」配置并保存驱动。
+    /// 通讯发送算子：引用通讯驱动中心配置的驱动（TCP客户端/TCP服务端/UDP/串口等）发送数据。
     /// </summary>
     public class CommSendParameter : IHandleParameter
     {
         [DisplayName("驱动名称")]
         [DriverOptions(CommDriverType.TcpClient, CommDriverType.TcpServer, CommDriverType.Udp, CommDriverType.Serial, CommDriverType.Loopback, CommDriverType.Mqtt, CommDriverType.WebSocket)]
-        [Description("通讯驱动中心配置的驱动名称（工具 → 通讯驱动管理）")]
+        [Description("通讯驱动配置中的驱动名称")]
         public string DriverName { get; set; } = "";
 
         [DisplayName("发送内容")]
@@ -58,14 +57,14 @@ namespace Plugin.Handle.DeviceCommunication
             if (string.IsNullOrWhiteSpace(p?.DriverName))
             {
                 throw new HandleException(ExceptionType.E_PARAMETER_INVALID,
-                    "CommSend 未配置驱动名称。请先在「工具 → 通讯驱动管理」创建驱动，并在此填写其名称。");
+                    "CommSend 未配置驱动名称。请确认驱动配置文件中存在对应驱动，并在此填写名称。");
             }
 
             var driver = CommunicationCenter.GetDriver(p.DriverName);
             if (driver == null)
             {
                 throw new HandleException(ExceptionType.E_PARAMETER_INVALID,
-                    $"未找到名为 [{p.DriverName}] 的通讯驱动。请在「工具 → 通讯驱动管理」中检查配置。");
+                    $"未找到名为 [{p.DriverName}] 的通讯驱动。请检查应用的驱动配置文件。");
             }
 
             // 模板插值：$Key$ 用上游节点输出值替换（如 $Distance$、$DefectCount$）。

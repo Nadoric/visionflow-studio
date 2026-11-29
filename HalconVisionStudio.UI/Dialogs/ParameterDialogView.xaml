@@ -115,7 +115,7 @@
             </Grid>
         </DataTemplate>
 
-        <!-- 通讯驱动下拉选择：候选项来自驱动中心（DriverOptionsAttribute 过滤类型） -->
+        <!-- 通讯驱动下拉选择：候选项来自配置（DriverOptionsAttribute 过滤类型） -->
         <DataTemplate x:Key="DriverSelectEditorTemplate">
             <StackPanel>
                 <ComboBox
@@ -127,7 +127,7 @@
                     FontSize="11"
                     TextWrapping="Wrap"
                     Foreground="{DynamicResource Token.Status.Danger}"
-                    Text="列表为空：请先到「工具 → 通讯驱动管理」创建对应类型的驱动">
+                    Text="驱动列表为空：请检查应用的通讯驱动配置">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed" />
